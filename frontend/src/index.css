@@ -746,3 +746,127 @@ button:disabled {
     white-space: nowrap;
   }
 }
+
+/* Relatórios (004) */
+.dashboard-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.atalhos-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.filtros-relatorio .campo {
+  min-width: 9rem;
+  flex: 1 1 9rem;
+}
+
+.resumo-relatorio {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.resumo-relatorio .valor {
+  overflow-wrap: anywhere;
+}
+
+.categorias-relatorio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .categorias-relatorio {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}
+
+.secao-categorias {
+  min-width: 0;
+}
+
+.secao-categorias h3 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.secao-categorias .composicao {
+  margin-bottom: 0.75rem;
+}
+
+.nome-composicao {
+  overflow-wrap: anywhere;
+}
+
+.barra-composicao-receita {
+  background: var(--cor-receita);
+}
+
+.botao-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--cor-primaria);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
+}
+
+.botao-link:hover {
+  background: none;
+  color: var(--cor-primaria-escura);
+}
+
+.barra-analisado {
+  fill: var(--cor-primaria);
+}
+
+.barra-referencia {
+  fill: #b8c2cc;
+}
+
+.marcador-analisado {
+  background: var(--cor-primaria);
+}
+
+.marcador-referencia {
+  background: #b8c2cc;
+}
+
+.linha-zero {
+  stroke: var(--cor-texto-suave);
+  stroke-width: 1;
+}
+
+.referencia .campo {
+  min-width: 9rem;
+}
+
+.paginacao {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.exportacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.exportacao .mensagem {
+  width: 100%;
+}
+
+.campo-secao {
+  min-width: 9rem;
+}

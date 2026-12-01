@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -44,7 +45,28 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<ProblemDetail> tratarRegraNegocio(RegraNegocioException ex, HttpServletRequest request) {
-        return problema(ex.getStatus(), ex.getTitulo(), ex.getMessage(), ex.getCodigo(), request);
+        ResponseEntity<ProblemDetail> resposta =
+                problema(ex.getStatus(), ex.getTitulo(), ex.getMessage(), ex.getCodigo(), request);
+        if (!ex.getErros().isEmpty()) {
+            resposta.getBody().setProperty("erros", ex.getErros());
+        }
+        return resposta;
+    }
+
+    /** Parâmetro de consulta obrigatório ausente (relatórios — 004, research R9). */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ProblemDetail> tratarParametroAusente(MissingServletRequestParameterException ex,
+                                                                HttpServletRequest request) {
+        String mensagem = switch (ex.getParameterName()) {
+            case "dataInicio" -> "A data inicial é obrigatória.";
+            case "dataFim" -> "A data final é obrigatória.";
+            case "secao" -> "A seção é obrigatória.";
+            default -> "O parâmetro '" + ex.getParameterName() + "' é obrigatório.";
+        };
+        ResponseEntity<ProblemDetail> resposta =
+                problema(HttpStatus.BAD_REQUEST, "Dados inválidos", mensagem, "VALIDACAO", request);
+        resposta.getBody().setProperty("erros", List.of(new ErroCampo(ex.getParameterName(), mensagem)));
+        return resposta;
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -125,7 +125,12 @@ describe('DashboardPage — mês na URL', () => {
 
   it('falha em um bloco não impede os demais (FR-017)', async () => {
     vi.mocked(dashboardApi.evolucao).mockRejectedValue(
-      erroDaApi({ status: 500, title: 'Erro interno', detail: 'Falha ao carregar a evolução.', codigo: 'ERRO_INTERNO' }),
+      erroDaApi({
+        status: 500,
+        title: 'Erro interno',
+        detail: 'Falha ao carregar a evolução.',
+        codigo: 'ERRO_INTERNO',
+      }),
     )
     renderizarDashboard('/dashboard?mes=2026-11')
 
@@ -135,5 +140,12 @@ describe('DashboardPage — mês na URL', () => {
     expect(await screen.findByText('Nenhuma despesa em novembro de 2026.')).toBeInTheDocument()
     expect(await screen.findByText('Nenhuma movimentação neste mês.')).toBeInTheDocument()
   })
-})
 
+  it('liga ao relatório do mês exibido (link da 004)', async () => {
+    renderizarDashboard('/dashboard?mes=2026-10')
+    expect(await screen.findByRole('link', { name: 'Ver relatório do mês' })).toHaveAttribute(
+      'href',
+      '/relatorios?dataInicio=2026-10-01&dataFim=2026-10-31',
+    )
+  })
+})

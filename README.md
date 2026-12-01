@@ -8,11 +8,15 @@ Spec-Driven Development (GitHub Spec Kit). Funcionalidades entregues:
    categoria e período) e resumo do período (receitas, despesas e saldo).
 3. **Dashboard financeiro** (página inicial): indicadores do mês com comparação ao mês anterior,
    evolução dos últimos 6 meses, despesas por categoria e últimas movimentações.
+4. **Relatórios financeiros**: qualquer intervalo de datas (com atalhos), filtros por tipo e
+   categoria, resumo com quantidades, receitas e despesas por categoria, comparação entre
+   períodos, detalhamento paginado e exportação em CSV (por seção) e PDF (com gráficos).
 
 - Constituição do projeto: [.specify/memory/constitution.md](.specify/memory/constitution.md)
 - Especificações, planos e tarefas: [specs/001-gerenciamento-categorias/](specs/001-gerenciamento-categorias/) ·
   [specs/002-gerenciamento-movimentacoes/](specs/002-gerenciamento-movimentacoes/) ·
-  [specs/003-dashboard-financeiro/](specs/003-dashboard-financeiro/)
+  [specs/003-dashboard-financeiro/](specs/003-dashboard-financeiro/) ·
+  [specs/004-relatorios-financeiros/](specs/004-relatorios-financeiros/)
 
 ## Estrutura
 
@@ -95,6 +99,25 @@ Todos os endpoints recebem `?mes=AAAA-MM` (ausente = mês corrente) e só leem d
 
 Contrato completo: [contracts/dashboard-api.yaml](specs/003-dashboard-financeiro/contracts/dashboard-api.yaml).
 
+## API de relatórios
+
+Todos os endpoints exigem `dataInicio` e `dataFim` (AAAA-MM-DD, inclusivas) e aceitam `tipo`
+(`RECEITA`/`DESPESA`) e `categoriaId`; os filtros valem para todas as seções e exportações.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/relatorios/resumo` | Totais, saldo e quantidades de receitas e despesas |
+| `GET` | `/api/relatorios/categorias` | Todas as categorias por tipo: valor, quantidade e percentual (soma 100,0%) |
+| `GET` | `/api/relatorios/comparacao` | Compara com `referenciaInicio`/`referenciaFim` (ausentes = período anterior de mesma duração) |
+| `GET` | `/api/relatorios/movimentacoes` | Detalhamento paginado (`pagina`, 50 por página) |
+| `GET` | `/api/relatorios/exportacao.csv` | CSV de uma seção (`secao=resumo\|categorias\|movimentacoes`): UTF-8 com BOM, `;`, vírgula decimal |
+| `GET` | `/api/relatorios/exportacao.pdf` | PDF A4 com tabelas e gráficos (comparação incluída quando a referência é informada) |
+
+O PDF é gerado com [OpenPDF](https://github.com/LibrePDF/OpenPDF) — única dependência adicionada
+pela 004, justificada no [plano](specs/004-relatorios-financeiros/plan.md#complexity-tracking).
+Contrato completo: [contracts/relatorios-api.yaml](specs/004-relatorios-financeiros/contracts/relatorios-api.yaml).
+
 Roteiros de validação ponta a ponta: [categorias](specs/001-gerenciamento-categorias/quickstart.md) ·
 [movimentações](specs/002-gerenciamento-movimentacoes/quickstart.md) ·
-[dashboard](specs/003-dashboard-financeiro/quickstart.md).
+[dashboard](specs/003-dashboard-financeiro/quickstart.md) ·
+[relatórios](specs/004-relatorios-financeiros/quickstart.md).

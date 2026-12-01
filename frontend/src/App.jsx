@@ -6,6 +6,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { MovimentacaoFormPage } from './pages/MovimentacaoFormPage'
 import { MovimentacoesPage } from './pages/MovimentacoesPage'
 import { NaoEncontradaPage } from './pages/NaoEncontradaPage'
+import { RelatoriosPage } from './pages/RelatoriosPage'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="categorias" element={<CategoriasPage />} />
           <Route path="categorias/nova" element={<CategoriaFormPage />} />
           <Route path="categorias/:id/editar" element={<CategoriaFormPage />} />
+          <Route path="relatorios" element={<RelatoriosPage />} />
           <Route path="*" element={<NaoEncontradaPage />} />
         </Route>
       </Routes>

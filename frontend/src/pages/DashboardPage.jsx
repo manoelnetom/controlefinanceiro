@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { dashboardApi } from '../api/dashboardApi'
 import { movimentacaoApi } from '../api/movimentacaoApi'
 import { DespesasPorCategoria } from '../components/dashboard/DespesasPorCategoria'
@@ -6,7 +6,7 @@ import { GraficoEvolucao } from '../components/dashboard/GraficoEvolucao'
 import { IndicadoresMes } from '../components/dashboard/IndicadoresMes'
 import { SeletorDeMes } from '../components/dashboard/SeletorDeMes'
 import { UltimasMovimentacoes } from '../components/dashboard/UltimasMovimentacoes'
-import { Mensagem } from '../components/Mensagem'
+import { Bloco } from '../components/Bloco'
 import { useBlocoDoDashboard } from '../hooks/useBlocoDoDashboard'
 import { nomeDoMes } from '../utils/formatadores'
 import { mesCorrenteIso, mesValido, periodoDoMes } from '../utils/meses'
@@ -15,22 +15,6 @@ import { mesCorrenteIso, mesValido, periodoDoMes } from '../utils/meses'
 function lerMes(parametros) {
   const mes = parametros.get('mes')
   return mesValido(mes) ? mes : mesCorrenteIso()
-}
-
-/** Bloco com título, carregamento e erro próprios (FR-017). */
-function Bloco({ titulo, bloco, children }) {
-  return (
-    <section className="bloco-dashboard" aria-label={titulo}>
-      <h2>{titulo}</h2>
-      {bloco.erro ? (
-        <Mensagem tipo="erro">{bloco.erro}</Mensagem>
-      ) : bloco.carregando || !bloco.dados ? (
-        <p>Carregando...</p>
-      ) : (
-        children(bloco.dados)
-      )}
-    </section>
-  )
 }
 
 /** Dashboard do mês: cada bloco carrega e falha de forma independente (FR-017). */
@@ -49,7 +33,15 @@ export function DashboardPage() {
           <h1>Dashboard</h1>
           <p className="legenda-periodo">{nomeDoMes(mes)}</p>
         </div>
-        <SeletorDeMes mes={mes} onChange={(novoMes) => setParametros({ mes: novoMes })} />
+        <div className="dashboard-acoes">
+          <SeletorDeMes mes={mes} onChange={(novoMes) => setParametros({ mes: novoMes })} />
+          <Link
+            className="botao botao-secundario"
+            to={`/relatorios?${new URLSearchParams(periodoDoMes(mes)).toString()}`}
+          >
+            Ver relatório do mês
+          </Link>
+        </div>
       </div>
 
       <section aria-label="Indicadores">

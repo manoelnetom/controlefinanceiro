@@ -19,6 +19,8 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
                 .allowedOrigins(origensPermitidas)
-                .allowedMethods("GET", "POST", "PUT", "DELETE");
+                .allowedMethods("GET", "POST", "PUT", "DELETE")
+                // Nome do arquivo das exportações dos relatórios (004).
+                .exposedHeaders("Content-Disposition");
     }
 }

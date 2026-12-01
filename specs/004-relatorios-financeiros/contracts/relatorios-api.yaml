@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: Meu Controle Financeiro — API de Relatórios
+  version: 1.0.0
+  description: |
+    Endpoints de leitura dos relatórios (004-relatorios-financeiros). Todos recebem os mesmos
+    filtros; os filtros valem para todas as seções e exportações. Erros no formato Problem
+    Details das funcionalidades anteriores (codigo, erros[]). Datas AAAA-MM-DD; valores como
+    número JSON com até 2 casas; percentuais com 1 casa.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/relatorios/resumo:
+    get:
+      summary: Totais, saldo e quantidades do período (RF02)
+      operationId: resumoRelatorio
+      parameters:
+        - $ref: '#/components/parameters/DataInicio'
+        - $ref: '#/components/parameters/DataFim'
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/CategoriaId'
+      responses:
+        '200':
+          description: Totais nunca nulos (zero sem movimentações)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResumoRelatorio' }
+              example:
+                dataInicio: '2026-10-15'
+                dataFim: '2026-11-30'
+                tipo: null
+                categoriaId: null
+                totalReceitas: 800.50
+                totalDespesas: 1550.75
+                saldo: -750.25
+                quantidadeReceitas: 1
+                quantidadeDespesas: 2
+        '400': { $ref: '#/components/responses/FiltroInvalido' }
+  /api/relatorios/categorias:
+    get:
+      summary: Receitas e despesas por categoria (RF03, RF04)
+      operationId: categoriasRelatorio
+      parameters:
+        - $ref: '#/components/parameters/DataInicio'
+        - $ref: '#/components/parameters/DataFim'
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/CategoriaId'
+      responses:
+        '200':
+          description: Todas as categorias com movimentação; Σ valor = total do tipo; Σ percentual = 100.0 por tipo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoriasRelatorio' }
+        '400': { $ref: '#/components/responses/FiltroInvalido' }
+  /api/relatorios/comparacao:
+    get:
+      summary: Compara o período analisado com o de referência (RF05)
+      operationId: comparacaoRelatorio
+      parameters:
+        - $ref: '#/components/parameters/DataInicio'
+        - $ref: '#/components/parameters/DataFim'
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/CategoriaId'
+        - name: referenciaInicio
+          in: query
+          required: false
+          description: Junto com referenciaFim; ausentes = período anterior de mesma duração
+          schema: { type: string, format: date }
+        - name: referenciaFim
+          in: query
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Resumos dos dois períodos (mesmos filtros) e diferenças
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComparacaoPeriodos' }
+        '400': { $ref: '#/components/responses/FiltroInvalido' }
+  /api/relatorios/movimentacoes:
+    get:
+      summary: Detalhamento paginado (50 por página) das movimentações do relatório (RF06)
+      operationId: movimentacoesRelatorio
+      parameters:
+        - $ref: '#/components/parameters/DataInicio'
+        - $ref: '#/components/parameters/DataFim'
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/CategoriaId'
+        - name: pagina
+          in: query
+          required: false
+          description: Base 0; padrão 0
+          schema: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Página de movimentações (data desc, id desc)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaMovimentacoes' }
+        '400': { $ref: '#/components/responses/FiltroInvalido' }
+  /api/relatorios/exportacao.csv:
+    get:
+      summary: Exporta uma seção em CSV (RF07; Clarification Q2)
+      operationId: exportarCsv
+      parameters:
+        - $ref: '#/components/parameters/DataInicio'
+        - $ref: '#/components/parameters/DataFim'
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/CategoriaId'
+        - name: secao
+          in: query
+          required: true
+          schema: { type: string, enum: [resumo, categorias, movimentacoes] }
+      responses:
+        '200':
+          description: |
+            text/csv; charset=UTF-8, com BOM; separador ";", decimal ",", datas DD/MM/AAAA, CRLF.
+            Content-Disposition: attachment; filename="relatorio-<secao>-<inicio>_<fim>.csv"
+          content:
+            text/csv:
+              schema: { type: string }
+              example: "Tipo;Categoria;Valor;Quantidade;Percentual\r\nDespesa;Moradia;1200,00;1;77,4\r\n"
+        '400': { $ref: '#/components/responses/FiltroInvalido' }
+  /api/relatorios/exportacao.pdf:
+    get:
+      summary: Exporta o relatório completo em PDF com tabelas e gráficos (RF07; Clarification Q3)
+      operationId: exportarPdf
+      parameters:
+        - $ref: '#/components/parameters/DataInicio'
+        - $ref: '#/components/parameters/DataFim'
+        - $ref: '#/components/parameters/Tipo'
+        - $ref: '#/components/parameters/CategoriaId'
+        - name: referenciaInicio
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: referenciaFim
+          in: query
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: application/pdf (A4); Content-Disposition attachment; filename="relatorio-<inicio>_<fim>.pdf"
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/FiltroInvalido' }
+components:
+  parameters:
+    DataInicio:
+      name: dataInicio
+      in: query
+      required: true
+      schema: { type: string, format: date }
+    DataFim:
+      name: dataFim
+      in: query
+      required: true
+      description: Inclusiva; deve ser >= dataInicio
+      schema: { type: string, format: date }
+    Tipo:
+      name: tipo
+      in: query
+      required: false
+      schema: { type: string, enum: [RECEITA, DESPESA] }
+    CategoriaId:
+      name: categoriaId
+      in: query
+      required: false
+      schema: { type: integer, format: int64 }
+  responses:
+    FiltroInvalido:
+      description: |
+        VALIDACAO (parâmetro obrigatório ausente — dataInicio, dataFim, secao —, pagina < 0,
+        referência incompleta; sempre com erros[{campo, mensagem}]), PERIODO_INVALIDO,
+        CATEGORIA_NAO_ENCONTRADA, TIPO_INVALIDO ou REQUISICAO_INVALIDA (data mal formatada, seção inválida)
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [status, title, detail, codigo]
+            properties:
+              status: { type: integer }
+              title: { type: string }
+              detail: { type: string }
+              codigo: { type: string }
+              erros:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    campo: { type: string }
+                    mensagem: { type: string }
+  schemas:
+    ResumoRelatorio:
+      type: object
+      required: [dataInicio, dataFim, totalReceitas, totalDespesas, saldo, quantidadeReceitas, quantidadeDespesas]
+      properties:
+        dataInicio: { type: string, format: date }
+        dataFim: { type: string, format: date }
+        tipo: { type: [string, 'null'], enum: [RECEITA, DESPESA, null] }
+        categoriaId: { type: [integer, 'null'] }
+        totalReceitas: { type: number }
+        totalDespesas: { type: number }
+        saldo: { type: number }
+        quantidadeReceitas: { type: integer }
+        quantidadeDespesas: { type: integer }
+    CategoriaRelatorio:
+      type: object
+      required: [categoriaId, nome, valor, quantidade, percentual]
+      properties:
+        categoriaId: { type: integer }
+        nome: { type: string }
+        valor: { type: number }
+        quantidade: { type: integer }
+        percentual: { type: number }
+    CategoriasRelatorio:
+      type: object
+      required: [totalReceitas, totalDespesas, receitas, despesas]
+      properties:
+        totalReceitas: { type: number }
+        totalDespesas: { type: number }
+        receitas: { type: array, items: { $ref: '#/components/schemas/CategoriaRelatorio' } }
+        despesas: { type: array, items: { $ref: '#/components/schemas/CategoriaRelatorio' } }
+    Diferenca:
+      type: object
+      required: [absoluta]
+      properties:
+        absoluta: { type: number, description: analisado − referência }
+        percentual: { type: [number, 'null'], description: "(analisado − referência) / |referência| × 100; null = sem base de comparação" }
+    ComparacaoPeriodos:
+      type: object
+      required: [analisado, referencia, receitas, despesas, saldo]
+      properties:
+        analisado: { $ref: '#/components/schemas/ResumoRelatorio' }
+        referencia: { $ref: '#/components/schemas/ResumoRelatorio' }
+        receitas: { $ref: '#/components/schemas/Diferenca' }
+        despesas: { $ref: '#/components/schemas/Diferenca' }
+        saldo: { $ref: '#/components/schemas/Diferenca' }
+    PaginaMovimentacoes:
+      type: object
+      required: [itens, pagina, tamanhoPagina, totalItens, totalPaginas]
+      properties:
+        itens:
+          type: array
+          description: MovimentacaoResponse da 002 (id, descricao, valor, data, tipo, categoriaId, categoriaNome)
+          items: { type: object }
+        pagina: { type: integer }
+        tamanhoPagina: { type: integer, example: 50 }
+        totalItens: { type: integer }
+        totalPaginas: { type: integer }

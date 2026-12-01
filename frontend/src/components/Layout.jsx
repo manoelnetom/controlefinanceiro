@@ -11,6 +11,7 @@ export function Layout() {
           <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/movimentacoes">Movimentações</NavLink>
           <NavLink to="/categorias">Categorias</NavLink>
+          <NavLink to="/relatorios">Relatórios</NavLink>
         </nav>
       </header>
       <main className="conteudo">

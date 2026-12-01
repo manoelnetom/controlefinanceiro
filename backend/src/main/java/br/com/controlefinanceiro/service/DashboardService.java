@@ -13,8 +13,6 @@ import br.com.controlefinanceiro.dto.TotalPorCategoria;
 import br.com.controlefinanceiro.model.TipoMovimentacao;
 import br.com.controlefinanceiro.repository.MovimentacaoRepository;
 import java.math.BigDecimal;
-import java.math.MathContext;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.util.List;
@@ -32,7 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DashboardService {
 
-    private static final BigDecimal CEM = BigDecimal.valueOf(100);
     static final int MESES_DA_EVOLUCAO = 6;
 
     private final ResumoFinanceiroService resumoFinanceiroService;
@@ -72,7 +69,7 @@ public class DashboardService {
     /** Receitas: alta é favorável; despesas: baixa é favorável. */
     private static IndicadorResponse indicador(BigDecimal atual, BigDecimal anterior, Tendencia favoravelQuando) {
         Tendencia tendencia = tendencia(atual, anterior);
-        return new IndicadorResponse(atual, anterior, variacaoPercentual(atual, anterior), tendencia,
+        return new IndicadorResponse(atual, anterior, CalculoVariacao.percentual(atual, anterior), tendencia,
                 tendencia == Tendencia.ESTAVEL ? null : tendencia == favoravelQuando);
     }
 
@@ -80,17 +77,6 @@ public class DashboardService {
         Tendencia tendencia = tendencia(atual, anterior);
         return new IndicadorSaldoResponse(atual, anterior, atual.subtract(anterior), tendencia,
                 tendencia == Tendencia.ESTAVEL ? null : tendencia == Tendencia.ALTA);
-    }
-
-    /** (atual − anterior) / anterior × 100, uma casa, meio para cima; nulo sem base (anterior = 0). */
-    static BigDecimal variacaoPercentual(BigDecimal atual, BigDecimal anterior) {
-        if (anterior.signum() == 0) {
-            return null;
-        }
-        return atual.subtract(anterior)
-                .multiply(CEM)
-                .divide(anterior, MathContext.DECIMAL64)
-                .setScale(1, RoundingMode.HALF_UP);
     }
 
     private static Tendencia tendencia(BigDecimal atual, BigDecimal anterior) {
