@@ -1,0 +1,238 @@
+openapi: 3.1.0
+info:
+  title: Meu Controle Financeiro — API de Categorias
+  version: 1.0.0
+  description: |
+    Contrato REST do gerenciamento de categorias (feature 001-gerenciamento-categorias).
+    Todas as mensagens de erro são em português, no formato Problem Details (RFC 9457).
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/categorias:
+    get:
+      summary: Lista categorias (RF02, RF06)
+      operationId: listarCategorias
+      parameters:
+        - name: tipo
+          in: query
+          required: false
+          description: Filtra pelo tipo. Ausente = todas.
+          schema:
+            $ref: '#/components/schemas/TipoMovimentacao'
+      responses:
+        '200':
+          description: Lista ordenada alfabeticamente (ignorando acentos/maiúsculas). Pode ser vazia.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoriaResponse'
+        '400':
+          description: Tipo inválido no filtro (codigo=TIPO_INVALIDO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    post:
+      summary: Cadastra categoria (RF01)
+      operationId: criarCategoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaCriacaoRequest'
+            example:
+              nome: Alimentação
+              tipo: DESPESA
+              descricao: Mercado e restaurantes
+      responses:
+        '201':
+          description: Criada
+          headers:
+            Location:
+              description: /api/categorias/{id}
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponse'
+        '400':
+          description: Dados inválidos (codigo=VALIDACAO ou TIPO_INVALIDO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Já existe categoria com o mesmo nome e tipo (codigo=CATEGORIA_DUPLICADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+  /api/categorias/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Consulta categoria por identificador (RF03)
+      operationId: buscarCategoria
+      responses:
+        '200':
+          description: Encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponse'
+        '404':
+          description: Não encontrada (codigo=CATEGORIA_NAO_ENCONTRADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    put:
+      summary: Altera nome e descrição (RF04)
+      operationId: alterarCategoria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaAlteracaoRequest'
+      responses:
+        '200':
+          description: Alterada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponse'
+        '400':
+          description: Dados inválidos (VALIDACAO) ou tentativa de alterar o tipo (TIPO_IMUTAVEL)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '404':
+          description: Não encontrada (CATEGORIA_NAO_ENCONTRADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Duplicidade de nome e tipo (CATEGORIA_DUPLICADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+    delete:
+      summary: Exclui categoria sem movimentações (RF05)
+      operationId: excluirCategoria
+      responses:
+        '204':
+          description: Excluída
+        '404':
+          description: Não encontrada (CATEGORIA_NAO_ENCONTRADA)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '409':
+          description: Categoria possui movimentações associadas (CATEGORIA_EM_USO)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+components:
+  schemas:
+    TipoMovimentacao:
+      type: string
+      enum: [RECEITA, DESPESA]
+    CategoriaCriacaoRequest:
+      type: object
+      required: [nome, tipo]
+      properties:
+        nome:
+          type: string
+          maxLength: 100
+          description: Obrigatório; não pode ser vazio nem só espaços. Espaços nas pontas são removidos.
+        tipo:
+          $ref: '#/components/schemas/TipoMovimentacao'
+        descricao:
+          type: [string, 'null']
+          maxLength: 255
+          description: Opcional; vazio ou só espaços vira null.
+    CategoriaAlteracaoRequest:
+      type: object
+      required: [nome]
+      properties:
+        nome:
+          type: string
+          maxLength: 100
+        descricao:
+          type: [string, 'null']
+          maxLength: 255
+        tipo:
+          description: Opcional. Se informado e diferente do atual → 400 TIPO_IMUTAVEL.
+          $ref: '#/components/schemas/TipoMovimentacao'
+    CategoriaResponse:
+      type: object
+      required: [id, nome, tipo]
+      properties:
+        id:
+          type: integer
+          format: int64
+        nome:
+          type: string
+        tipo:
+          $ref: '#/components/schemas/TipoMovimentacao'
+        descricao:
+          type: [string, 'null']
+    Problema:
+      type: object
+      description: Problem Details (RFC 9457) com extensões do projeto.
+      required: [status, title, detail, codigo]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Categoria duplicada
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+          example: Já existe uma categoria do tipo DESPESA com o nome "Alimentação".
+        instance:
+          type: string
+          example: /api/categorias
+        codigo:
+          type: string
+          enum:
+            - VALIDACAO
+            - TIPO_INVALIDO
+            - TIPO_IMUTAVEL
+            - CATEGORIA_NAO_ENCONTRADA
+            - CATEGORIA_DUPLICADA
+            - CATEGORIA_EM_USO
+            - REQUISICAO_INVALIDA
+            - ERRO_INTERNO
+        erros:
+          type: array
+          description: Presente quando codigo=VALIDACAO.
+          items:
+            type: object
+            required: [campo, mensagem]
+            properties:
+              campo:
+                type: string
+                example: nome
+              mensagem:
+                type: string
+                example: O nome da categoria é obrigatório.

@@ -1,0 +1,18 @@
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log
+
+# Ambiente / segredos
+.env
+.env.*
+!.env.example
+
+# Build
+node_modules/
+dist/
+target/
+coverage/
