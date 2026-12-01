@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { CategoriaFormPage } from './pages/CategoriaFormPage'
 import { CategoriasPage } from './pages/CategoriasPage'
+import { DashboardPage } from './pages/DashboardPage'
 import { MovimentacaoFormPage } from './pages/MovimentacaoFormPage'
 import { MovimentacoesPage } from './pages/MovimentacoesPage'
 import { NaoEncontradaPage } from './pages/NaoEncontradaPage'
@@ -11,7 +12,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Navigate to="/movimentacoes" replace />} />
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="dashboard" element={<DashboardPage />} />
           <Route path="movimentacoes" element={<MovimentacoesPage />} />
           <Route path="movimentacoes/nova" element={<MovimentacaoFormPage />} />
           <Route path="movimentacoes/:id/editar" element={<MovimentacaoFormPage />} />

@@ -60,3 +60,32 @@ export function converterValor(texto) {
 export function formatarValorParaEdicao(valor) {
   return DECIMAL.format(Number(valor))
 }
+
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+]
+
+/** 25 → "25,0%"; -3.25 → "-3,3%" (uma casa decimal, arredondamento meio para cima). */
+export function formatarPercentual(valor) {
+  const arredondado = Math.sign(valor) * Math.round(Math.abs(Number(valor)) * 10) / 10
+  return `${arredondado.toFixed(1).replace('.', ',')}%`
+}
+
+/** "2026-11" → "novembro de 2026" */
+export function nomeDoMes(mes) {
+  const [ano, numero] = mes.split('-')
+  return `${MESES[Number(numero) - 1]} de ${ano}`
+}
+
+/** "2026-11" → "nov/2026" */
+export function nomeCurtoDoMes(mes) {
+  const [ano, numero] = mes.split('-')
+  return `${MESES[Number(numero) - 1].slice(0, 3)}/${ano}`
+}
+
+/** Diferença com sinal explícito: 490.35 → "+R$ 490,35"; -120 → "-R$ 120,00"; 0 → "R$ 0,00". */
+export function formatarDiferenca(valor) {
+  const numero = Number(valor)
+  return numero > 0 ? `+${formatarMoeda(numero)}` : formatarMoeda(numero)
+}

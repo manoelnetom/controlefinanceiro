@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   converterValor,
   formatarData,
+  formatarDiferenca,
   formatarMoeda,
+  formatarPercentual,
   formatarValorParaEdicao,
   mesCorrente,
+  nomeCurtoDoMes,
+  nomeDoMes,
 } from '../utils/formatadores'
 
 describe('formatarMoeda', () => {
@@ -58,5 +62,29 @@ describe('formatarValorParaEdicao', () => {
   it('mostra o valor com vírgula decimal', () => {
     expect(formatarValorParaEdicao(350.75)).toBe('350,75')
     expect(formatarValorParaEdicao(1234.5)).toBe('1.234,50')
+  })
+})
+
+describe('formatarPercentual', () => {
+  it('usa uma casa decimal e vírgula', () => {
+    expect(formatarPercentual(25)).toBe('25,0%')
+    expect(formatarPercentual(77.4)).toBe('77,4%')
+    expect(formatarPercentual(-3.25)).toBe('-3,3%')
+  })
+})
+
+describe('nomes de mês', () => {
+  it('escreve o mês por extenso e abreviado', () => {
+    expect(nomeDoMes('2026-11')).toBe('novembro de 2026')
+    expect(nomeDoMes('2026-03')).toBe('março de 2026')
+    expect(nomeCurtoDoMes('2026-11')).toBe('nov/2026')
+  })
+})
+
+describe('formatarDiferenca', () => {
+  it('mostra o sinal explícito', () => {
+    expect(formatarDiferenca(490.35)).toBe('+R$ 490,35')
+    expect(formatarDiferenca(-120)).toBe('-R$ 120,00')
+    expect(formatarDiferenca(0)).toBe('R$ 0,00')
   })
 })

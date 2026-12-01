@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 import { ROTULO_TIPO } from '../constants/tipoMovimentacao'
 import { formatarData, valorComSinal } from '../utils/formatadores'
 
-export function MovimentacaoLista({ movimentacoes, voltarPara = '', onExcluir }) {
+/** `somenteLeitura` oculta as ações (usado no dashboard — 003). */
+export function MovimentacaoLista({ movimentacoes, voltarPara = '', onExcluir, somenteLeitura = false }) {
   return (
     <ul className="lista-categorias" aria-label="Movimentações">
       {movimentacoes.map((movimentacao) => (
@@ -18,26 +19,28 @@ export function MovimentacaoLista({ movimentacoes, voltarPara = '', onExcluir })
               {valorComSinal(movimentacao)}
             </span>
           </span>
-          <span className="acoes">
-            <Link
-              to={`/movimentacoes/${movimentacao.id}/editar`}
-              state={{ voltarPara }}
-              className="botao botao-secundario"
-              aria-label={`Editar ${movimentacao.descricao}`}
-            >
-              Editar
-            </Link>
-            {onExcluir && (
-              <button
-                type="button"
-                className="botao-perigo"
-                onClick={() => onExcluir(movimentacao)}
-                aria-label={`Excluir ${movimentacao.descricao}`}
+          {!somenteLeitura && (
+            <span className="acoes">
+              <Link
+                to={`/movimentacoes/${movimentacao.id}/editar`}
+                state={{ voltarPara }}
+                className="botao botao-secundario"
+                aria-label={`Editar ${movimentacao.descricao}`}
               >
-                Excluir
-              </button>
-            )}
-          </span>
+                Editar
+              </Link>
+              {onExcluir && (
+                <button
+                  type="button"
+                  className="botao-perigo"
+                  onClick={() => onExcluir(movimentacao)}
+                  aria-label={`Excluir ${movimentacao.descricao}`}
+                >
+                  Excluir
+                </button>
+              )}
+            </span>
+          )}
         </li>
       ))}
     </ul>

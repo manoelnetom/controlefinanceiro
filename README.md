@@ -5,11 +5,14 @@ Spec-Driven Development (GitHub Spec Kit). Funcionalidades entregues:
 
 1. **Gerenciamento de categorias** de receitas e despesas.
 2. **Gerenciamento de movimentações financeiras**: registro, consulta com filtros (tipo,
-   categoria e período) e resumo do período (receitas, despesas e saldo). É a página inicial.
+   categoria e período) e resumo do período (receitas, despesas e saldo).
+3. **Dashboard financeiro** (página inicial): indicadores do mês com comparação ao mês anterior,
+   evolução dos últimos 6 meses, despesas por categoria e últimas movimentações.
 
 - Constituição do projeto: [.specify/memory/constitution.md](.specify/memory/constitution.md)
 - Especificações, planos e tarefas: [specs/001-gerenciamento-categorias/](specs/001-gerenciamento-categorias/) ·
-  [specs/002-gerenciamento-movimentacoes/](specs/002-gerenciamento-movimentacoes/)
+  [specs/002-gerenciamento-movimentacoes/](specs/002-gerenciamento-movimentacoes/) ·
+  [specs/003-dashboard-financeiro/](specs/003-dashboard-financeiro/)
 
 ## Estrutura
 
@@ -69,7 +72,7 @@ Contrato completo: [contracts/categorias-api.yaml](specs/001-gerenciamento-categ
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/api/movimentacoes[?tipo=&categoriaId=&dataInicio=&dataFim=]` | Lista (data mais recente primeiro) com filtros opcionais e combináveis |
+| `GET` | `/api/movimentacoes[?tipo=&categoriaId=&dataInicio=&dataFim=&limite=]` | Lista (data mais recente primeiro) com filtros opcionais e combináveis; `limite` (1–50) é opcional |
 | `GET` | `/api/movimentacoes/{id}` | Consulta por identificador |
 | `POST` | `/api/movimentacoes` | Registra (`descricao`, `valor`, `data`, `tipo`, `categoriaId`) |
 | `PUT` | `/api/movimentacoes/{id}` | Altera todos os dados |
@@ -80,5 +83,18 @@ Datas em `AAAA-MM-DD`; valores com até 2 casas decimais, sempre maiores que zer
 deve existir e ter o mesmo tipo da movimentação. Contrato completo:
 [contracts/movimentacoes-api.yaml](specs/002-gerenciamento-movimentacoes/contracts/movimentacoes-api.yaml).
 
+## API do dashboard
+
+Todos os endpoints recebem `?mes=AAAA-MM` (ausente = mês corrente) e só leem dados.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/dashboard/indicadores` | Receitas, despesas e saldo do mês, com variação em relação ao mês anterior |
+| `GET` | `/api/dashboard/evolucao` | Receitas, despesas e saldo dos 6 meses terminando no mês |
+| `GET` | `/api/dashboard/despesas-por-categoria` | Até 5 categorias + "Outras", com valor e percentual (soma 100,0%) |
+
+Contrato completo: [contracts/dashboard-api.yaml](specs/003-dashboard-financeiro/contracts/dashboard-api.yaml).
+
 Roteiros de validação ponta a ponta: [categorias](specs/001-gerenciamento-categorias/quickstart.md) ·
-[movimentações](specs/002-gerenciamento-movimentacoes/quickstart.md).
+[movimentações](specs/002-gerenciamento-movimentacoes/quickstart.md) ·
+[dashboard](specs/003-dashboard-financeiro/quickstart.md).

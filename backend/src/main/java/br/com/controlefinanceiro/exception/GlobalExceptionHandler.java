@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
@@ -19,6 +20,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.InvalidFormatException;
@@ -60,11 +62,33 @@ public class GlobalExceptionHandler {
         return resposta;
     }
 
+    /** Restrições em parâmetros de consulta (ex.: limite 1–50), validadas pelo próprio Spring MVC. */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ProblemDetail> tratarValidacaoDeParametros(HandlerMethodValidationException ex,
+                                                                     HttpServletRequest request) {
+        List<ErroCampo> erros = ex.getParameterValidationResults().stream()
+                .flatMap(resultado -> resultado.getResolvableErrors().stream()
+                        .map(erro -> new ErroCampo(resultado.getMethodParameter().getParameterName(),
+                                erro.getDefaultMessage())))
+                .sorted(Comparator.comparing(ErroCampo::campo).thenComparing(ErroCampo::mensagem))
+                .toList();
+        String detalhe = erros.stream().map(ErroCampo::mensagem).distinct()
+                .reduce((a, b) -> a + " " + b).orElse("Dados inválidos.");
+        ResponseEntity<ProblemDetail> resposta =
+                problema(HttpStatus.BAD_REQUEST, "Dados inválidos", detalhe, "VALIDACAO", request);
+        resposta.getBody().setProperty("erros", erros);
+        return resposta;
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ProblemDetail> tratarParametroInvalido(MethodArgumentTypeMismatchException ex,
                                                                  HttpServletRequest request) {
         if (ex.getRequiredType() == TipoMovimentacao.class) {
             return problema(HttpStatus.BAD_REQUEST, "Tipo inválido", MENSAGEM_TIPO_INVALIDO, "TIPO_INVALIDO", request);
+        }
+        if (ex.getRequiredType() == YearMonth.class) {
+            return problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                    "O parâmetro '" + ex.getName() + "' deve estar no formato AAAA-MM.", "REQUISICAO_INVALIDA", request);
         }
         if (ex.getRequiredType() == LocalDate.class) {
             return problema(HttpStatus.BAD_REQUEST, "Requisição inválida",

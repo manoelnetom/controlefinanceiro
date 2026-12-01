@@ -1,0 +1,188 @@
+openapi: 3.1.0
+info:
+  title: Meu Controle Financeiro — API do Dashboard
+  version: 1.0.0
+  description: |
+    Endpoints de leitura do dashboard (003-dashboard-financeiro). Erros no formato Problem Details
+    da API de categorias/movimentações (codigo, erros[]). Valores monetários como número JSON com
+    até 2 casas; percentuais com 1 casa. Mês no formato AAAA-MM; ausente = mês corrente.
+    As últimas movimentações usam a listagem existente (ver alteração ao final).
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/dashboard/indicadores:
+    get:
+      summary: Receitas, despesas e saldo do mês com comparação ao mês anterior (FR-001–FR-003)
+      operationId: indicadoresDoMes
+      parameters:
+        - $ref: '#/components/parameters/Mes'
+      responses:
+        '200':
+          description: Valores do mês e do mês anterior (mesmo cálculo de GET /api/movimentacoes/resumo)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndicadoresMes'
+              example:
+                mes: '2026-11'
+                receitas: { atual: 5800.50, anterior: 5000.00, variacaoPercentual: 16.0, tendencia: ALTA, favoravel: true }
+                despesas: { atual: 1550.75, anterior: 1240.60, variacaoPercentual: 25.0, tendencia: ALTA, favoravel: false }
+                saldo: { atual: 4249.75, anterior: 3759.40, diferenca: 490.35, tendencia: ALTA, favoravel: true }
+        '400':
+          $ref: '#/components/responses/MesInvalido'
+  /api/dashboard/evolucao:
+    get:
+      summary: Receitas, despesas e saldo dos 6 meses terminando no mês informado (FR-006)
+      operationId: evolucaoMensal
+      parameters:
+        - $ref: '#/components/parameters/Mes'
+      responses:
+        '200':
+          description: Sempre 6 meses em ordem cronológica; meses sem movimentações com zero
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvolucaoMensal'
+        '400':
+          $ref: '#/components/responses/MesInvalido'
+  /api/dashboard/despesas-por-categoria:
+    get:
+      summary: Composição das despesas do mês por categoria (FR-007)
+      operationId: despesasPorCategoria
+      parameters:
+        - $ref: '#/components/parameters/Mes'
+      responses:
+        '200':
+          description: |
+            Até 5 categorias em ordem decrescente de valor; com 6 ou mais, as demais são somadas em
+            "Outras" (categoriaId null). Σ valor = totalDespesas; Σ percentual = 100.0. Lista vazia
+            quando não há despesas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DespesasPorCategoria'
+              example:
+                mes: '2026-11'
+                totalDespesas: 1550.75
+                categorias:
+                  - { categoriaId: 4, nome: Moradia, valor: 1200.00, percentual: 77.4, quantidadeAgrupada: 1 }
+                  - { categoriaId: 2, nome: Alimentação, valor: 350.75, percentual: 22.6, quantidadeAgrupada: 1 }
+        '400':
+          $ref: '#/components/responses/MesInvalido'
+  /api/movimentacoes:
+    get:
+      summary: "(002, ALTERADO de forma compatível) Listagem — novo parâmetro opcional `limite`"
+      description: |
+        Mesmo contrato da 002 (specs/002-gerenciamento-movimentacoes/contracts/movimentacoes-api.yaml),
+        com o parâmetro opcional `limite`. Sem `limite`, o comportamento é idêntico ao anterior.
+        O dashboard usa `?dataInicio=<1º dia>&dataFim=<último dia>&limite=5` (FR-009).
+      operationId: listarMovimentacoes
+      parameters:
+        - name: limite
+          in: query
+          required: false
+          description: Quantidade máxima de itens (1–50), mantendo a ordem data desc, id desc.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Lista de MovimentacaoResponse (002)
+        '400':
+          description: Além dos códigos da 002, VALIDACAO quando `limite` está fora de 1–50
+components:
+  parameters:
+    Mes:
+      name: mes
+      in: query
+      required: false
+      description: Mês de referência AAAA-MM; ausente = mês corrente. Meses futuros são aceitos.
+      schema:
+        type: string
+        pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+        example: '2026-11'
+  responses:
+    MesInvalido:
+      description: "`mes` fora do formato AAAA-MM → REQUISICAO_INVALIDA ('O parâmetro 'mes' deve estar no formato AAAA-MM.')"
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [status, title, detail, codigo]
+            properties:
+              status: { type: integer, example: 400 }
+              title: { type: string }
+              detail: { type: string }
+              codigo: { type: string, example: REQUISICAO_INVALIDA }
+  schemas:
+    Tendencia:
+      type: string
+      enum: [ALTA, BAIXA, ESTAVEL]
+    Indicador:
+      type: object
+      required: [atual, anterior, tendencia]
+      properties:
+        atual: { type: number }
+        anterior: { type: number }
+        variacaoPercentual:
+          type: [number, 'null']
+          description: null quando o mês anterior é zero ("sem base de comparação")
+        tendencia: { $ref: '#/components/schemas/Tendencia' }
+        favoravel:
+          type: [boolean, 'null']
+          description: receitas — ALTA é favorável; despesas — BAIXA é favorável; ESTAVEL → null
+    IndicadorSaldo:
+      type: object
+      required: [atual, anterior, diferenca, tendencia]
+      properties:
+        atual: { type: number }
+        anterior: { type: number }
+        diferenca: { type: number, description: atual − anterior, em reais }
+        tendencia: { $ref: '#/components/schemas/Tendencia' }
+        favoravel: { type: [boolean, 'null'] }
+    IndicadoresMes:
+      type: object
+      required: [mes, receitas, despesas, saldo]
+      properties:
+        mes: { type: string, example: '2026-11' }
+        receitas: { $ref: '#/components/schemas/Indicador' }
+        despesas: { $ref: '#/components/schemas/Indicador' }
+        saldo: { $ref: '#/components/schemas/IndicadorSaldo' }
+    MesResumo:
+      type: object
+      required: [mes, receitas, despesas, saldo]
+      properties:
+        mes: { type: string, example: '2026-06' }
+        receitas: { type: number }
+        despesas: { type: number }
+        saldo: { type: number }
+    EvolucaoMensal:
+      type: object
+      required: [mesFinal, meses]
+      properties:
+        mesFinal: { type: string, example: '2026-11' }
+        meses:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items: { $ref: '#/components/schemas/MesResumo' }
+    ParticipacaoCategoria:
+      type: object
+      required: [nome, valor, percentual, quantidadeAgrupada]
+      properties:
+        categoriaId: { type: [integer, 'null'], description: null no item "Outras" }
+        nome: { type: string }
+        valor: { type: number }
+        percentual: { type: number, description: 1 casa decimal; soma 100.0 }
+        quantidadeAgrupada: { type: integer, description: 1, ou nº de categorias em "Outras" }
+    DespesasPorCategoria:
+      type: object
+      required: [mes, totalDespesas, categorias]
+      properties:
+        mes: { type: string }
+        totalDespesas: { type: number }
+        categorias:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/ParticipacaoCategoria' }

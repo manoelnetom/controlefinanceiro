@@ -3,6 +3,9 @@ package br.com.controlefinanceiro.exception;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.SQLException;
+import java.time.YearMonth;
+import org.springframework.core.MethodParameter;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ProblemDetail;
@@ -60,5 +63,22 @@ class GlobalExceptionHandlerTest {
 
         assertThat(resposta.getStatusCode().value()).isEqualTo(409);
         assertThat(resposta.getBody().getProperties()).containsEntry("codigo", "CATEGORIA_EM_USO");
+    }
+
+    @Test
+    void mesInvalidoNoParametroTemMensagemDoFormato() throws Exception {
+        MethodParameter parametro = new MethodParameter(
+                GlobalExceptionHandlerTest.class.getDeclaredMethod("metodoComMes", YearMonth.class), 0);
+        var ex = new MethodArgumentTypeMismatchException("2026-13", YearMonth.class, "mes", parametro, null);
+
+        ResponseEntity<ProblemDetail> resposta = handler.tratarParametroInvalido(ex, request);
+
+        assertThat(resposta.getStatusCode().value()).isEqualTo(400);
+        assertThat(resposta.getBody().getProperties()).containsEntry("codigo", "REQUISICAO_INVALIDA");
+        assertThat(resposta.getBody().getDetail()).isEqualTo("O parâmetro 'mes' deve estar no formato AAAA-MM.");
+    }
+
+    @SuppressWarnings("unused")
+    private void metodoComMes(YearMonth mes) {
     }
 }

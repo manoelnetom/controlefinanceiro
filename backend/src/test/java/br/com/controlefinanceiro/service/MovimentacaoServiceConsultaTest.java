@@ -27,6 +27,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -91,5 +94,32 @@ class MovimentacaoServiceConsultaTest {
         assertThatThrownBy(() -> movimentacaoService.buscarPorId(99L))
                 .isInstanceOf(MovimentacaoNaoEncontradaException.class)
                 .hasMessage("Movimentação com identificador 99 não encontrada.");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listarComLimiteUsaConsultaPaginadaNaMesmaOrdem() {
+        when(movimentacaoRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(new PageImpl<>(
+                List.of(new Movimentacao("Feira", new BigDecimal("42.00"), LocalDate.of(2026, 11, 3),
+                        TipoMovimentacao.DESPESA, alimentacao))));
+
+        List<MovimentacaoResponse> lista = movimentacaoService.listar(new FiltroMovimentacoes(null, null, null, null), 5);
+
+        ArgumentCaptor<Pageable> pagina = ArgumentCaptor.forClass(Pageable.class);
+        verify(movimentacaoRepository).findAll(any(Specification.class), pagina.capture());
+        assertThat(pagina.getValue()).isEqualTo(
+                PageRequest.of(0, 5, Sort.by(Sort.Order.desc("data"), Sort.Order.desc("id"))));
+        assertThat(lista).hasSize(1);
+        verify(movimentacaoRepository, never()).findAll(any(Specification.class), any(Sort.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void listarSemLimiteMantemAConsultaOrdenada() {
+        when(movimentacaoRepository.findAll(any(Specification.class), any(Sort.class))).thenReturn(List.of());
+
+        movimentacaoService.listar(new FiltroMovimentacoes(null, null, null, null), null);
+
+        verify(movimentacaoRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     }
 }

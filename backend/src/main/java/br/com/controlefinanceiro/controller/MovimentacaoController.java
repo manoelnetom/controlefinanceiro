@@ -8,6 +8,8 @@ import br.com.controlefinanceiro.model.TipoMovimentacao;
 import br.com.controlefinanceiro.service.MovimentacaoService;
 import br.com.controlefinanceiro.service.ResumoFinanceiroService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,6 +32,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/api/movimentacoes")
 public class MovimentacaoController {
 
+    private static final String MENSAGEM_LIMITE = "O limite deve estar entre 1 e 50.";
+
     private final MovimentacaoService movimentacaoService;
     private final ResumoFinanceiroService resumoFinanceiroService;
 
@@ -43,8 +47,11 @@ public class MovimentacaoController {
     public List<MovimentacaoResponse> listar(@RequestParam(required = false) TipoMovimentacao tipo,
                                              @RequestParam(required = false) Long categoriaId,
                                              @RequestParam(required = false) LocalDate dataInicio,
-                                             @RequestParam(required = false) LocalDate dataFim) {
-        return movimentacaoService.listar(new FiltroMovimentacoes(tipo, categoriaId, dataInicio, dataFim));
+                                             @RequestParam(required = false) LocalDate dataFim,
+                                             @RequestParam(required = false)
+                                             @Min(value = 1, message = MENSAGEM_LIMITE)
+                                             @Max(value = 50, message = MENSAGEM_LIMITE) Integer limite) {
+        return movimentacaoService.listar(new FiltroMovimentacoes(tipo, categoriaId, dataInicio, dataFim), limite);
     }
 
     /** Resumo do período; ignora filtros de tipo/categoria (Clarification Q1). */

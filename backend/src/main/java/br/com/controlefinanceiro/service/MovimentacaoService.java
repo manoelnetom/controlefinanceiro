@@ -15,6 +15,7 @@ import br.com.controlefinanceiro.repository.MovimentacaoRepository;
 import br.com.controlefinanceiro.repository.MovimentacaoSpecifications;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,6 +69,14 @@ public class MovimentacaoService {
 
     /** RF02/RF06–RF08: lista com filtros opcionais e combináveis (FR-010, FR-011). */
     public List<MovimentacaoResponse> listar(FiltroMovimentacoes filtro) {
+        return listar(filtro, null);
+    }
+
+    /**
+     * Mesma listagem, limitada às {@code limite} primeiras na ordem cronológica decrescente
+     * (últimas movimentações do dashboard — 003). Sem limite, comportamento idêntico ao anterior.
+     */
+    public List<MovimentacaoResponse> listar(FiltroMovimentacoes filtro, Integer limite) {
         validarPeriodo(filtro.dataInicio(), filtro.dataFim());
         if (filtro.categoriaId() != null && !categoriaRepository.existsById(filtro.categoriaId())) {
             throw new CategoriaReferenciadaInexistenteException(filtro.categoriaId());
@@ -76,9 +85,11 @@ public class MovimentacaoService {
                 .and(MovimentacaoSpecifications.daCategoria(filtro.categoriaId()))
                 .and(MovimentacaoSpecifications.aPartirDe(filtro.dataInicio()))
                 .and(MovimentacaoSpecifications.ate(filtro.dataFim()));
-        return movimentacaoRepository.findAll(especificacao, ORDEM_CRONOLOGICA_DECRESCENTE).stream()
-                .map(MovimentacaoResponse::de)
-                .toList();
+        List<Movimentacao> movimentacoes = limite == null
+                ? movimentacaoRepository.findAll(especificacao, ORDEM_CRONOLOGICA_DECRESCENTE)
+                : movimentacaoRepository.findAll(especificacao,
+                        PageRequest.of(0, limite, ORDEM_CRONOLOGICA_DECRESCENTE)).getContent();
+        return movimentacoes.stream().map(MovimentacaoResponse::de).toList();
     }
 
     /** RF03: consulta uma movimentação pelo identificador. */

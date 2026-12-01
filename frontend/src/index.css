@@ -470,7 +470,7 @@ button:disabled {
 /* Seis colunas exigem mais largura que a lista de categorias: tabela a partir de 1024 px. */
 @media (min-width: 1024px) {
   .item-movimentacao {
-    grid-template-columns: 6.5rem 2fr 1.5fr auto 9rem auto;
+    grid-template-columns: 6.5rem minmax(0, 2fr) minmax(0, 1.5fr) auto minmax(9rem, auto) auto;
     align-items: center;
     gap: 1rem;
   }
@@ -486,5 +486,263 @@ button:disabled {
 
   .item-movimentacao .acoes {
     flex-wrap: nowrap;
+  }
+}
+
+/* Dashboard (003) */
+.dashboard-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.dashboard-cabecalho h1 {
+  margin-bottom: 0.25rem;
+}
+
+.bloco-dashboard {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  min-width: 0;
+}
+
+.bloco-dashboard h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.75rem;
+}
+
+.variacao {
+  font-size: 0.85rem;
+  color: var(--cor-texto-suave);
+}
+
+.variacao-favoravel .indicador-tendencia {
+  color: var(--cor-receita);
+  font-weight: 600;
+}
+
+.variacao-desfavoravel .indicador-tendencia {
+  color: var(--cor-despesa);
+  font-weight: 600;
+}
+
+.tabela-dados {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabela-dados th,
+.tabela-dados td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabela-dados td.numero,
+.tabela-dados th.numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.seletor-mes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.seletor-mes .campo {
+  min-width: 7.5rem;
+}
+
+/* Gráficos do dashboard (SVG/CSS próprios) */
+.grade-dashboard {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 1rem;
+}
+
+@media (min-width: 1024px) {
+  .grade-dashboard {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+.grafico-evolucao svg {
+  width: 100%;
+  height: auto;
+}
+
+.barra-receita {
+  fill: var(--cor-receita);
+}
+
+.barra-despesa {
+  fill: var(--cor-despesa);
+}
+
+.rotulo-eixo {
+  font-size: 11px;
+  fill: var(--cor-texto-suave);
+}
+
+.legenda-grafico {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.marcador {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+
+.marcador-receita {
+  background: var(--cor-receita);
+}
+
+.marcador-despesa {
+  background: var(--cor-despesa);
+}
+
+/* Em telas estreitas só a tabela (valores exatos); a partir de 768 px, gráfico + tabela. */
+.grafico-evolucao {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .grafico-evolucao {
+    display: block;
+  }
+}
+
+/* Valores muito grandes rolam dentro do bloco, nunca a página (caso de borda da spec). */
+.tabela-rolavel {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.composicao {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.linha-composicao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.valor-composicao {
+  white-space: nowrap;
+  color: var(--cor-texto-suave);
+}
+
+.trilho-barra {
+  display: block;
+  height: 0.6rem;
+  background: var(--cor-fundo);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.barra-composicao {
+  display: block;
+  height: 100%;
+  background: var(--cor-despesa);
+  border-radius: 999px;
+}
+
+/* Dashboard em telas estreitas: indicadores visíveis sem rolar (SC-001) e tabela sem rolagem horizontal. */
+@media (max-width: 767px) {
+  .dashboard-cabecalho h1 {
+    font-size: 1.3rem;
+  }
+
+  .seletor-mes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .seletor-mes .campo {
+    min-width: 0;
+  }
+
+  .seletor-mes .campo label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .seletor-mes button {
+    min-height: 36px;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .seletor-mes button:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .indicadores-mes {
+    gap: 0.4rem;
+  }
+
+  .indicadores-mes .cartao-resumo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.45rem 0.75rem;
+    gap: 0 0.5rem;
+  }
+
+  .indicadores-mes .cartao-resumo .valor {
+    font-size: 1.15rem;
+    margin-left: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .indicadores-mes .cartao-resumo .variacao,
+  .indicadores-mes .cartao-resumo .situacao {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+
+  .bloco-dashboard {
+    padding: 0.75rem 0.6rem;
+  }
+
+  .tabela-dados {
+    font-size: 0.75rem;
+  }
+
+  .tabela-dados th,
+  .tabela-dados td {
+    padding: 0.3rem 0.15rem;
+    white-space: nowrap;
   }
 }

@@ -12,8 +12,8 @@ function semVazios(parametros) {
  * Movimentação: { id, descricao, valor: number, data: 'AAAA-MM-DD', tipo, categoriaId, categoriaNome }
  */
 export const movimentacaoApi = {
-  async listar({ tipo, categoriaId, dataInicio, dataFim } = {}) {
-    const resposta = await http.get(RECURSO, { params: semVazios({ tipo, categoriaId, dataInicio, dataFim }) })
+  async listar({ tipo, categoriaId, dataInicio, dataFim, limite } = {}) {
+    const resposta = await http.get(RECURSO, { params: semVazios({ tipo, categoriaId, dataInicio, dataFim, limite }) })
     return resposta.data
   },
 
