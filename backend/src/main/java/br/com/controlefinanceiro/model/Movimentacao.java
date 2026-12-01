@@ -15,8 +15,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Estrutura mínima de movimentação (FR-022). Nesta entrega não há cadastro nem telas;
- * serve para determinar se uma categoria está em uso.
+ * Movimentação financeira (receita ou despesa), sempre vinculada a uma categoria do mesmo tipo.
+ * Criada como estrutura mínima na funcionalidade 001 e completada na 002.
  */
 @Entity
 @Table(name = "movimentacao")
@@ -48,7 +48,18 @@ public class Movimentacao {
 
     public Movimentacao(String descricao, BigDecimal valor, LocalDate data,
                         TipoMovimentacao tipo, Categoria categoria) {
-        this.descricao = descricao;
+        definirDados(descricao, valor, data, tipo, categoria);
+    }
+
+    /** RF04: substitui todos os dados. As regras (categoria existente e compatível) ficam no serviço. */
+    public void alterar(String descricao, BigDecimal valor, LocalDate data,
+                        TipoMovimentacao tipo, Categoria categoria) {
+        definirDados(descricao, valor, data, tipo, categoria);
+    }
+
+    private void definirDados(String descricao, BigDecimal valor, LocalDate data,
+                              TipoMovimentacao tipo, Categoria categoria) {
+        this.descricao = descricao.trim();
         this.valor = valor;
         this.data = data;
         this.tipo = tipo;

@@ -47,4 +47,9 @@ public abstract class IntegrationTestBase {
         return movimentacaoRepository.save(new Movimentacao("Feira", new BigDecimal("50.00"),
                 LocalDate.now(), categoria.getTipo(), categoria));
     }
+
+    protected Movimentacao salvarMovimentacao(String descricao, String valor, LocalDate data, Categoria categoria) {
+        return movimentacaoRepository.save(new Movimentacao(descricao, new BigDecimal(valor), data,
+                categoria.getTipo(), categoria));
+    }
 }

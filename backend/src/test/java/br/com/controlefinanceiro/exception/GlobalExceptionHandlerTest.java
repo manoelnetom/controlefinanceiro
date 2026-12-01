@@ -43,4 +43,22 @@ class GlobalExceptionHandlerTest {
         assertThat(resposta.getBody().getProperties()).containsEntry("codigo", "ERRO_INTERNO");
         assertThat(resposta.getBody().getDetail()).isEqualTo("Ocorreu um erro inesperado. Tente novamente mais tarde.");
     }
+
+    @Test
+    void chaveEstrangeiraAusenteNaInsercaoViraCategoriaNaoEncontrada() {
+        ResponseEntity<ProblemDetail> resposta = tratar("insert or update on table \"movimentacao\" violates foreign key "
+                + "constraint \"fk_movimentacao_categoria\" Detail: Key (categoria_id)=(9) is not present in table");
+
+        assertThat(resposta.getStatusCode().value()).isEqualTo(400);
+        assertThat(resposta.getBody().getProperties()).containsEntry("codigo", "CATEGORIA_NAO_ENCONTRADA");
+    }
+
+    @Test
+    void chaveEstrangeiraAindaReferenciadaContinuaCategoriaEmUso() {
+        ResponseEntity<ProblemDetail> resposta = tratar("update or delete on table \"categoria\" violates foreign key "
+                + "constraint \"fk_movimentacao_categoria\" Detail: Key (id)=(9) is still referenced");
+
+        assertThat(resposta.getStatusCode().value()).isEqualTo(409);
+        assertThat(resposta.getBody().getProperties()).containsEntry("codigo", "CATEGORIA_EM_USO");
+    }
 }

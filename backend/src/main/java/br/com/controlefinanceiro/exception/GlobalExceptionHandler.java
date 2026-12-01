@@ -2,7 +2,9 @@ package br.com.controlefinanceiro.exception;
 
 import br.com.controlefinanceiro.model.TipoMovimentacao;
 import jakarta.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
@@ -18,7 +20,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /**
  * Converte todos os erros da API em Problem Details (RFC 9457) com as extensões
@@ -62,6 +66,11 @@ public class GlobalExceptionHandler {
         if (ex.getRequiredType() == TipoMovimentacao.class) {
             return problema(HttpStatus.BAD_REQUEST, "Tipo inválido", MENSAGEM_TIPO_INVALIDO, "TIPO_INVALIDO", request);
         }
+        if (ex.getRequiredType() == LocalDate.class) {
+            return problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                    "O parâmetro '" + ex.getName() + "' deve ser uma data no formato AAAA-MM-DD.",
+                    "REQUISICAO_INVALIDA", request);
+        }
         return problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
                 "O parâmetro '" + ex.getName() + "' possui um valor inválido.", "REQUISICAO_INVALIDA", request);
     }
@@ -71,6 +80,13 @@ public class GlobalExceptionHandler {
                                                              HttpServletRequest request) {
         if (causadoPorTipoInvalido(ex)) {
             return problema(HttpStatus.BAD_REQUEST, "Tipo inválido", MENSAGEM_TIPO_INVALIDO, "TIPO_INVALIDO", request);
+        }
+        ErroCampo erroDeFormato = erroDeFormato(ex);
+        if (erroDeFormato != null) {
+            ResponseEntity<ProblemDetail> resposta = problema(HttpStatus.BAD_REQUEST, "Dados inválidos",
+                    erroDeFormato.mensagem(), "VALIDACAO", request);
+            resposta.getBody().setProperty("erros", List.of(erroDeFormato));
+            return resposta;
         }
         return problema(HttpStatus.BAD_REQUEST, "Requisição inválida",
                 "O corpo da requisição está ausente ou mal formatado.", "REQUISICAO_INVALIDA", request);
@@ -84,6 +100,12 @@ public class GlobalExceptionHandler {
         if (causa.contains(RESTRICAO_NOME_TIPO)) {
             return problema(HttpStatus.CONFLICT, CategoriaDuplicadaException.TITULO,
                     "Já existe uma categoria com esse nome e tipo.", CategoriaDuplicadaException.CODIGO, request);
+        }
+        if (causa.contains(RESTRICAO_MOVIMENTACAO_CATEGORIA) && causa.contains("is not present")) {
+            // Categoria removida em paralelo ao registro/alteração de uma movimentação (research R8).
+            return problema(HttpStatus.BAD_REQUEST, CategoriaReferenciadaInexistenteException.TITULO,
+                    "A categoria informada não foi encontrada.", CategoriaReferenciadaInexistenteException.CODIGO,
+                    request);
         }
         if (causa.contains(RESTRICAO_MOVIMENTACAO_CATEGORIA)) {
             return problema(HttpStatus.CONFLICT, CategoriaEmUsoException.TITULO,
@@ -122,6 +144,25 @@ public class GlobalExceptionHandler {
             }
         }
         return false;
+    }
+
+    /** Data ou valor com formato inválido no corpo vira erro de campo (FR-018). */
+    private static ErroCampo erroDeFormato(Throwable ex) {
+        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
+            if (causa instanceof MismatchedInputException entrada) {
+                String mensagem = entrada.getTargetType() == LocalDate.class ? "Data inválida."
+                        : entrada.getTargetType() == BigDecimal.class ? "Valor inválido." : null;
+                if (mensagem != null) {
+                    return new ErroCampo(nomeDoCampo(entrada), mensagem);
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String nomeDoCampo(JacksonException ex) {
+        List<JacksonException.Reference> caminho = ex.getPath();
+        return caminho.isEmpty() ? "" : String.valueOf(caminho.getLast().getPropertyName());
     }
 
     private static ResponseEntity<ProblemDetail> problema(HttpStatusCode status, String titulo, String detalhe,

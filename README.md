@@ -1,17 +1,21 @@
 # Meu Controle Financeiro
 
 Aplicação web para gerenciamento de finanças pessoais, desenvolvida de forma didática com
-Spec-Driven Development (GitHub Spec Kit). Esta primeira entrega implementa o
-**gerenciamento de categorias** (receitas e despesas).
+Spec-Driven Development (GitHub Spec Kit). Funcionalidades entregues:
+
+1. **Gerenciamento de categorias** de receitas e despesas.
+2. **Gerenciamento de movimentações financeiras**: registro, consulta com filtros (tipo,
+   categoria e período) e resumo do período (receitas, despesas e saldo). É a página inicial.
 
 - Constituição do projeto: [.specify/memory/constitution.md](.specify/memory/constitution.md)
-- Especificação, plano e tarefas: [specs/001-gerenciamento-categorias/](specs/001-gerenciamento-categorias/)
+- Especificações, planos e tarefas: [specs/001-gerenciamento-categorias/](specs/001-gerenciamento-categorias/) ·
+  [specs/002-gerenciamento-movimentacoes/](specs/002-gerenciamento-movimentacoes/)
 
 ## Estrutura
 
 ```text
 backend/            API REST — Java 21, Spring Boot 4, Spring Data JPA, Flyway, PostgreSQL
-frontend/           Interface web — React, TypeScript, React Router, Axios (Vite)
+frontend/           Interface web — React, JavaScript, React Router, Axios (Vite)
 docker-compose.yml  Banco PostgreSQL 17 para desenvolvimento
 specs/              Especificações (Spec Kit)
 ```
@@ -61,4 +65,20 @@ cd frontend && npm run build && npm run lint
 Erros seguem o formato Problem Details (RFC 9457) com mensagens em português e o campo `codigo`.
 Contrato completo: [contracts/categorias-api.yaml](specs/001-gerenciamento-categorias/contracts/categorias-api.yaml).
 
-Roteiro de validação ponta a ponta: [quickstart.md](specs/001-gerenciamento-categorias/quickstart.md).
+## API de movimentações
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/api/movimentacoes[?tipo=&categoriaId=&dataInicio=&dataFim=]` | Lista (data mais recente primeiro) com filtros opcionais e combináveis |
+| `GET` | `/api/movimentacoes/{id}` | Consulta por identificador |
+| `POST` | `/api/movimentacoes` | Registra (`descricao`, `valor`, `data`, `tipo`, `categoriaId`) |
+| `PUT` | `/api/movimentacoes/{id}` | Altera todos os dados |
+| `DELETE` | `/api/movimentacoes/{id}` | Exclui definitivamente |
+| `GET` | `/api/movimentacoes/resumo[?dataInicio=&dataFim=]` | Total de receitas, total de despesas e saldo do período |
+
+Datas em `AAAA-MM-DD`; valores com até 2 casas decimais, sempre maiores que zero; a categoria
+deve existir e ter o mesmo tipo da movimentação. Contrato completo:
+[contracts/movimentacoes-api.yaml](specs/002-gerenciamento-movimentacoes/contracts/movimentacoes-api.yaml).
+
+Roteiros de validação ponta a ponta: [categorias](specs/001-gerenciamento-categorias/quickstart.md) ·
+[movimentações](specs/002-gerenciamento-movimentacoes/quickstart.md).
